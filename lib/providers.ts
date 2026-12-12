@@ -6,7 +6,15 @@ export interface Provider {
   params: string
 }
 
+// First entry is the default server.
 export const PROVIDERS: Provider[] = [
+  {
+    name: "VidLink",
+    baseUrl: "https://vidlink.pro",
+    moviePattern: "/movie/{id}",
+    tvPattern: "/tv/{id}/{season}/{episode}",
+    params: ""
+  },
   {
     name: "Vidking",
     baseUrl: "https://www.vidking.net",
@@ -30,11 +38,21 @@ export const PROVIDERS: Provider[] = [
   }
 ]
 
+export const DEFAULT_PROVIDER = PROVIDERS[0].name
+
+export function getProvider(name: string | null | undefined): Provider {
+  return PROVIDERS.find(p => p.name === name) ?? PROVIDERS[0]
+}
+
+function positiveInt(n: number | undefined): number {
+  return typeof n === 'number' && Number.isInteger(n) && n > 0 ? n : 1
+}
+
 export function buildEmbedUrl(provider: Provider, type: 'movie' | 'tv', id: number, season?: number, episode?: number): string {
   const pattern = type === 'movie' ? provider.moviePattern : provider.tvPattern
   const path = pattern
     .replace('{id}', String(id))
-    .replace('{season}', String(season ?? 1))
-    .replace('{episode}', String(episode ?? 1))
+    .replace('{season}', String(positiveInt(season)))
+    .replace('{episode}', String(positiveInt(episode)))
   return `${provider.baseUrl}${path}${provider.params}`
 }

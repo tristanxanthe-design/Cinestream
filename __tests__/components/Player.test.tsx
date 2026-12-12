@@ -1,37 +1,51 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { Player } from '@/components/Player'
 
-// jsdom doesn't have fetch or AbortSignal.timeout — mock both
-global.fetch = jest.fn(() => Promise.resolve()) as jest.Mock
-Object.defineProperty(AbortSignal, 'timeout', { value: jest.fn(() => new AbortController().signal), configurable: true })
-
-// Player now uses PROVIDERS array (Vidking as default, index 0)
-// Vidking: baseUrl=https://www.vidking.net, movie=/embed/movie/{id}, tv=/embed/tv/{id}/{s}/{e}
-// params=?autoPlay=true&nextEpisode=true&episodeSelector=true&color=e50914
-
 describe('Player', () => {
-  it('renders movie iframe with correct src using default provider (Vidking)', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('uses VidLink by default for movies', async () => {
     render(<Player type="movie" id={123} />)
-    const iframe = screen.getByTitle('Video Player')
-    expect(iframe).toHaveAttribute(
-      'src',
-      'https://www.vidking.net/embed/movie/123?autoPlay=true&nextEpisode=true&episodeSelector=true&color=e50914'
-    )
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidlink.pro/movie/123')
   })
 
-  it('renders TV iframe with season and episode using default provider', () => {
+  it('uses VidLink by default for TV with season and episode', async () => {
     render(<Player type="tv" id={456} season={2} episode={3} />)
-    const iframe = screen.getByTitle('Video Player')
-    expect(iframe).toHaveAttribute(
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidlink.pro/tv/456/2/3')
+  })
+
+  it('falls back to S1E1 for missing or invalid season/episode', async () => {
+    render(<Player type="tv" id={456} season={NaN} />)
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidlink.pro/tv/456/1/1')
+  })
+
+  it('renders a button for every server and marks the active one', () => {
+    render(<Player type="movie" id={1} />)
+    for (const name of ['VidLink', 'Vidking', 'VidSrc', 'VidSrc ICU']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByRole('button', { name: 'VidLink' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('switches server on click and remembers it', async () => {
+    render(<Player type="movie" id={7} />)
+    fireEvent.click(screen.getByRole('button', { name: 'VidSrc' }))
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidsrc.cc/v2/embed/movie/7')
+    expect(localStorage.getItem('cinestream_server')).toBe('"VidSrc"')
+  })
+
+  it('loads a saved server on first render', async () => {
+    localStorage.setItem('cinestream_server', '"Vidking"')
+    render(<Player type="movie" id={9} />)
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute(
       'src',
-      'https://www.vidking.net/embed/tv/456/2/3?autoPlay=true&nextEpisode=true&episodeSelector=true&color=e50914'
+      'https://www.vidking.net/embed/movie/9?autoPlay=true&nextEpisode=true&episodeSelector=true&color=e50914'
     )
   })
 
-  it('renders provider pill buttons', () => {
-    render(<Player type="movie" id={1} />)
-    expect(screen.getByText('Vidking')).toBeInTheDocument()
-    expect(screen.getByText('VidSrc')).toBeInTheDocument()
-    expect(screen.getByText('VidSrc ICU')).toBeInTheDocument()
+  it('ignores an unknown saved server and uses VidLink', async () => {
+    localStorage.setItem('cinestream_server', '"Gone"')
+    render(<Player type="movie" id={9} />)
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidlink.pro/movie/9')
   })
 })
