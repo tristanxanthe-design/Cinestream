@@ -24,14 +24,7 @@ export const PROVIDERS: Provider[] = [
   },
   {
     name: "VidSrc",
-    baseUrl: "https://vidsrc.cc/v2",
-    moviePattern: "/embed/movie/{id}",
-    tvPattern: "/embed/tv/{id}/{season}/{episode}",
-    params: ""
-  },
-  {
-    name: "VidSrc ICU",
-    baseUrl: "https://vidsrc.icu",
+    baseUrl: "https://vidsrc.mov",
     moviePattern: "/embed/movie/{id}",
     tvPattern: "/embed/tv/{id}/{season}/{episode}",
     params: ""

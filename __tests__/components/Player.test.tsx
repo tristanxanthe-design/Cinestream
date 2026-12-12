@@ -21,7 +21,7 @@ describe('Player', () => {
 
   it('renders a button for every server and marks the active one', () => {
     render(<Player type="movie" id={1} />)
-    for (const name of ['VidLink', 'Vidking', 'VidSrc', 'VidSrc ICU']) {
+    for (const name of ['VidLink', 'Vidking', 'VidSrc']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('button', { name: 'VidLink' })).toHaveAttribute('aria-pressed', 'true')
@@ -30,7 +30,7 @@ describe('Player', () => {
   it('switches server on click and remembers it', async () => {
     render(<Player type="movie" id={7} />)
     fireEvent.click(screen.getByRole('button', { name: 'VidSrc' }))
-    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidsrc.cc/v2/embed/movie/7')
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidsrc.mov/embed/movie/7')
     expect(localStorage.getItem('cinestream_server')).toBe('"VidSrc"')
   })
 
@@ -47,5 +47,26 @@ describe('Player', () => {
     localStorage.setItem('cinestream_server', '"Gone"')
     render(<Player type="movie" id={9} />)
     expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidlink.pro/movie/9')
+  })
+})
+
+describe('Player servers', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('only offers VidLink, Vidking and VidSrc', () => {
+    render(<Player type="movie" id={1} />)
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['VidLink', 'Vidking', 'VidSrc'])
+  })
+
+  it('builds vidsrc.mov TV URLs', async () => {
+    localStorage.setItem('cinestream_server', '"VidSrc"')
+    render(<Player type="tv" id={1399} season={2} episode={3} />)
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidsrc.mov/embed/tv/1399/2/3')
+  })
+
+  it('sends a removed server (VidSrc ICU) back to VidLink', async () => {
+    localStorage.setItem('cinestream_server', '"VidSrc ICU"')
+    render(<Player type="movie" id={5} />)
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidlink.pro/movie/5')
   })
 })
