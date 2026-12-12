@@ -4,6 +4,7 @@ import { WatchlistProvider } from '@/context/WatchlistContext'
 import { ProgressProvider } from '@/context/ProgressContext'
 import { ListsProvider } from '@/context/ListsContext'
 import { Sidebar } from '@/components/Sidebar'
+import { MobileNav } from '@/components/MobileNav'
 import { LayoutTransition } from '@/components/LayoutTransition'
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+        <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet" />
       </head>
       <body className="flex min-h-screen" style={{ background: '#0c0c14', color: 'white', fontFamily: 'Outfit, sans-serif' }}>
         <a
@@ -31,9 +32,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <ProgressProvider>
             <ListsProvider>
               <Sidebar />
-              <main id="main-content" className="flex-1 md:ml-12 lg:ml-[220px] min-h-screen overflow-x-hidden">
+              <main id="main-content" className="flex-1 min-w-0 md:ml-12 lg:ml-[220px] min-h-screen overflow-x-hidden pb-20 md:pb-0">
                 <LayoutTransition>{children}</LayoutTransition>
               </main>
+              <MobileNav />
             </ListsProvider>
           </ProgressProvider>
         </WatchlistProvider>

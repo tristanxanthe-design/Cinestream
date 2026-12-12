@@ -1,8 +1,9 @@
 'use client'
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { getPopular, discoverByGenre, getGenres } from '@/lib/tmdb'
+import { useRouter, usePathname, useSearchParams } from 'next/navigation'
+import { discover, getGenres, type SortKey } from '@/lib/tmdb'
 import type { Genre } from '@/lib/types'
 
 const IMAGE_BASE = 'https://image.tmdb.org/t/p/w342'
@@ -32,13 +33,20 @@ function getTitle(item: MediaItem): string {
 }
 
 export default function BrowseClient({ mediaType, title }: BrowseClientProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  // The URL is the source of truth, so links like ?genre=27 or ?sort=top_rated work and can be shared.
+  const selectedGenre = Number(searchParams.get('genre')) || null
+  const sort: SortKey = searchParams.get('sort') === 'top_rated' ? 'top_rated' : 'popular'
+
   const [genres, setGenres] = useState<Genre[]>([])
-  const [selectedGenre, setSelectedGenre] = useState<number | null>(null)
   const [items, setItems] = useState<MediaItem[]>([])
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(false)
   const [loading, setLoading] = useState(false)
   const [genresLoading, setGenresLoading] = useState(true)
+  const requestId = useRef(0)
 
   // Fetch genres on mount
   useEffect(() => {
@@ -50,42 +58,55 @@ export default function BrowseClient({ mediaType, title }: BrowseClientProps) {
   }, [mediaType])
 
   const fetchItems = useCallback(
-    async (genreId: number | null, p: number) => {
+    async (genreId: number | null, sortKey: SortKey, p: number) => {
+      const id = ++requestId.current
       setLoading(true)
       try {
-        const data = genreId
-          ? await discoverByGenre(mediaType, genreId, p)
-          : await getPopular(mediaType, p)
-        const tagged = (data.results as Omit<MediaItem, 'media_type'>[]).map((i) => ({
-          ...i,
-          media_type: mediaType,
-        })) as MediaItem[]
-        setItems((prev) => (p === 1 ? tagged : [...prev, ...tagged]))
-        setHasMore(p < data.total_pages)
+        const data = await discover(mediaType, { genreId: genreId ?? undefined, sort: sortKey, page: p })
+        if (id !== requestId.current) return // a newer filter was picked meanwhile
+        const results = data.results as unknown as MediaItem[]
+        setItems((prev) => {
+          if (p === 1) return results
+          const seen = new Set(prev.map((i) => i.id))
+          return [...prev, ...results.filter((i) => !seen.has(i.id))]
+        })
+        setHasMore(p < Math.min(data.total_pages, 500))
       } catch {
         // leave existing items in place
       } finally {
-        setLoading(false)
+        if (id === requestId.current) setLoading(false)
       }
     },
     [mediaType]
   )
 
-  // Reset and fetch when genre selection changes
+  // Reset and fetch when the filters in the URL change
   useEffect(() => {
     setPage(1)
     setItems([])
-    fetchItems(selectedGenre, 1)
-  }, [selectedGenre, fetchItems])
+    fetchItems(selectedGenre, sort, 1)
+  }, [selectedGenre, sort, fetchItems])
+
+  function updateFilters(next: { genre?: number | null; sort?: SortKey }) {
+    const params = new URLSearchParams(searchParams.toString())
+    const genre = next.genre !== undefined ? next.genre : selectedGenre
+    const sortKey = next.sort ?? sort
+    if (genre) params.set('genre', String(genre))
+    else params.delete('genre')
+    if (sortKey === 'top_rated') params.set('sort', 'top_rated')
+    else params.delete('sort')
+    const qs = params.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false })
+  }
 
   function handleGenreSelect(genreId: number | null) {
-    setSelectedGenre(genreId)
+    updateFilters({ genre: genreId })
   }
 
   function loadMore() {
     const next = page + 1
     setPage(next)
-    fetchItems(selectedGenre, next)
+    fetchItems(selectedGenre, sort, next)
   }
 
   const showSkeletons = loading && items.length === 0
@@ -108,6 +129,30 @@ export default function BrowseClient({ mediaType, title }: BrowseClientProps) {
       >
         {title}
       </h1>
+
+      {/* Sort toggle */}
+      <div role="group" aria-label="Sort" style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+        {([['popular', 'Popular'], ['top_rated', 'Top Rated']] as const).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            aria-pressed={sort === key}
+            onClick={() => updateFilters({ sort: key })}
+            style={{
+              padding: '6px 16px',
+              borderRadius: 999,
+              fontSize: 13,
+              fontWeight: 600,
+              border: 'none',
+              background: sort === key ? '#e50914' : 'rgba(255,255,255,0.06)',
+              color: sort === key ? '#fff' : 'rgba(255,255,255,0.7)',
+              cursor: 'pointer',
+            }}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
       {/* Genre filter — horizontal scroll */}
       <div

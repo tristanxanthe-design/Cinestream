@@ -5,7 +5,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { Play, Plus, Search, ChevronLeft, ChevronRight } from 'lucide-react'
-import { getTrending, getPopular, getTopRated } from '@/lib/tmdb'
+import { getTrending, getPopular, getTopRated, discover } from '@/lib/tmdb'
 import type { Movie, TVShow, MediaItem } from '@/lib/types'
 import { useWatchlist } from '@/context/WatchlistContext'
 
@@ -83,13 +83,20 @@ export default function HomePage() {
     setLoading(true)
     setError(null)
 
-    const mediaType = activeTab === 'TV Shows' ? 'tv' : 'movie'
+    const mediaType = activeTab === 'Movies' ? 'movie' : 'tv'
+    const requests = activeTab === 'Anime'
+      ? [
+          discover('tv', { anime: true }),
+          discover('tv', { anime: true, page: 2 }),
+          discover('tv', { anime: true, sort: 'top_rated' }),
+        ]
+      : [
+          getTrending(mediaType, 'week'),
+          getPopular(mediaType),
+          getTopRated(mediaType),
+        ]
 
-    Promise.all([
-      getTrending(mediaType, 'week'),
-      getPopular(mediaType),
-      getTopRated(mediaType),
-    ])
+    Promise.all(requests)
       .then(([trending, popular, topRated]) => {
         if (cancelled) return
         setBannerItems(trending.results.slice(0, 5) as MediaItem[])
@@ -128,6 +135,7 @@ export default function HomePage() {
   // ─── Derived banner item ────────────────────────────────────────────────────
 
   const bannerItem = bannerItems[bannerIdx]
+  const seeAllHref = activeTab === 'Movies' ? '/browse/movies' : activeTab === 'TV Shows' ? '/browse/tv' : '/browse/tv?genre=16'
   const bannerBackdrop = bannerItem?.backdrop_path
     ? `${IMG}w1280${bannerItem.backdrop_path}`
     : null
@@ -367,7 +375,7 @@ export default function HomePage() {
                 Popular on CineStream
               </h2>
               <Link
-                href="/browse/movies"
+                href={seeAllHref}
                 style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontFamily: 'Outfit, sans-serif' }}
               >
                 See all
@@ -498,7 +506,7 @@ export default function HomePage() {
                   Trending This Week
                 </h2>
                 <Link
-                  href={activeTab === 'TV Shows' ? '/browse/tv' : '/browse/movies'}
+                  href={seeAllHref}
                   style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)', fontFamily: 'Outfit, sans-serif' }}
                 >
                   See all

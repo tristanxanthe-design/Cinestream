@@ -17,18 +17,46 @@ async function tmdbFetch<T>(path: string, params: Record<string, string | number
   return res.json()
 }
 
+// TMDB list endpoints like /movie/popular omit media_type. Tag every result so
+// links, titles and watchlist entries always know whether it's a movie or a show.
+async function typedList(mediaType: 'movie' | 'tv', path: string, params: Record<string, string | number> = {}) {
+  const data = await tmdbFetch<TMDBResponse<Movie | TVShow>>(path, params)
+  return { ...data, results: data.results.map(r => ({ ...r, media_type: mediaType }) as Movie | TVShow) }
+}
+
 export function getTrending(mediaType: 'movie' | 'tv', timeWindow: 'day' | 'week') {
-  return tmdbFetch<TMDBResponse<Movie | TVShow>>(`/trending/${mediaType}/${timeWindow}`)
+  return typedList(mediaType, `/trending/${mediaType}/${timeWindow}`)
 }
 
 export function getPopular(mediaType: 'movie' | 'tv', page = 1) {
-  const endpoint = mediaType === 'movie' ? '/movie/popular' : '/tv/popular'
-  return tmdbFetch<TMDBResponse<Movie | TVShow>>(endpoint, { page })
+  return typedList(mediaType, `/${mediaType}/popular`, { page })
 }
 
 export function getTopRated(mediaType: 'movie' | 'tv', page = 1) {
-  const endpoint = mediaType === 'movie' ? '/movie/top_rated' : '/tv/top_rated'
-  return tmdbFetch<TMDBResponse<Movie | TVShow>>(endpoint, { page })
+  return typedList(mediaType, `/${mediaType}/top_rated`, { page })
+}
+
+export type SortKey = 'popular' | 'top_rated'
+
+export function discover(mediaType: 'movie' | 'tv', opts: { genreId?: number; sort?: SortKey; anime?: boolean; page?: number } = {}) {
+  const page = opts.page ?? 1
+  // Unfiltered "popular" uses TMDB's own list. Top rated always goes through discover with a
+  // vote threshold: TMDB's /top_rated ranks new titles with a few hundred votes above classics.
+  if (!opts.genreId && !opts.anime && opts.sort !== 'top_rated') {
+    return getPopular(mediaType, page)
+  }
+  const params: Record<string, string | number> = { page }
+  if (opts.sort === 'top_rated') {
+    params.sort_by = 'vote_average.desc'
+    // Enough votes that a handful of 10/10 ratings can't top the list.
+    params['vote_count.gte'] = opts.anime ? 300 : mediaType === 'movie' ? 3000 : 1500
+  } else {
+    params.sort_by = 'popularity.desc'
+  }
+  const genres = [opts.anime ? 16 : undefined, opts.genreId].filter(Boolean)
+  if (genres.length) params.with_genres = genres.join(',')
+  if (opts.anime) params.with_original_language = 'ja'
+  return typedList(mediaType, `/discover/${mediaType}`, params)
 }
 
 export function getNowPlaying(page = 1) {
@@ -72,10 +100,7 @@ export function searchMulti(query: string, page = 1) {
 }
 
 export function discoverByGenre(mediaType: 'movie' | 'tv', genreId: number, page = 1) {
-  return tmdbFetch<TMDBResponse<Movie | TVShow>>(`/discover/${mediaType}`, {
-    with_genres: genreId,
-    page,
-  })
+  return discover(mediaType, { genreId, page })
 }
 
 export function getGenres(mediaType: 'movie' | 'tv'): Promise<{ genres: Genre[] }> {

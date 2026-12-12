@@ -13,9 +13,9 @@ jest.mock('@/context/WatchlistContext', () => ({
 }))
 
 describe('Navbar', () => {
-  it('renders logo text', () => {
+  it('renders the logo as a home link', () => {
     render(<Navbar />)
-    expect(screen.getByText('CineStream')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CineStream home' })).toHaveAttribute('href', '/')
   })
 
   it('renders navigation links', () => {
@@ -24,8 +24,8 @@ describe('Navbar', () => {
     expect(screen.getByText('TV Shows')).toBeInTheDocument()
   })
 
-  it('renders watchlist link', () => {
+  it('renders a search button', () => {
     render(<Navbar />)
-    expect(screen.getByRole('link', { name: /watchlist/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
   })
 })

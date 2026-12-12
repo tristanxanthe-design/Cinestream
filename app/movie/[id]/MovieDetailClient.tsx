@@ -119,7 +119,7 @@ export function MovieDetailClient({
           </div>
 
           {/* Info */}
-          <div className="flex-1 pt-4">
+          <div className="flex-1 min-w-0 pt-4">
             {/* Meta chips */}
             <div className="flex flex-wrap items-center gap-2 mb-3">
               {year && (

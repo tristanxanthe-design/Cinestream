@@ -5,6 +5,7 @@ import { getUpcoming } from '@/lib/tmdb'
 import { posterURL } from '@/lib/constants'
 
 export const metadata = { title: 'Upcoming — CineStream' }
+export const revalidate = 3600
 
 export default async function UpcomingPage() {
   const data = await getUpcoming().catch(() => null)

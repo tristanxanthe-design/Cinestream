@@ -4,6 +4,7 @@ import { getCollection } from '@/lib/tmdb'
 import { backdropURL } from '@/lib/constants'
 
 export const metadata = { title: 'Collections — CineStream' }
+export const revalidate = 3600
 
 const COLLECTIONS = [
   { id: 10,     name: 'Star Wars' },

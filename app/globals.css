@@ -128,10 +128,9 @@ body {
 .scrollbar-hide, .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
 /* ── Focus rings ───────────────────── */
-a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 2px rgba(229,9,20,0.3);
-  border-radius: 6px;
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid #ff4d58;
+  outline-offset: 2px;
 }
 
 /* ── Fade in ───────────────────────── */
@@ -156,4 +155,91 @@ a:focus-visible, button:focus-visible, input:focus-visible, [tabindex]:focus-vis
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+
+/* ════════════════════════════════════════════════════════════════
+   Detail / watch / browse / search page styles.
+   These classes were used by those pages but never defined, so their
+   buttons rendered as plain text. Ported from the Concept 3 design,
+   with text colours raised to pass WCAG AA contrast.
+════════════════════════════════════════════════════════════════ */
+:root {
+  --bg: #030305;
+  --glass-bg: rgba(255,255,255,0.05);
+  --glass-border: rgba(255,255,255,0.08);
+  --border: rgba(255,255,255,0.08);
+  --border-hover: rgba(255,255,255,0.16);
+  --surface: rgba(255,255,255,0.03);
+  --green-bg: rgba(70,211,105,0.12);
+  --yellow-bg: rgba(245,197,24,0.12);
+  --text-body: rgba(255,255,255,0.72);
+  --text-muted: rgba(255,255,255,0.58);
+}
+
+.section-heading {
+  font-family: 'Instrument Sans', 'Outfit', sans-serif;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fff;
+}
+.body-text {
+  font-family: 'Instrument Sans', 'Outfit', sans-serif;
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--text-body);
+}
+.label-small {
+  font-family: 'Instrument Sans', 'Outfit', sans-serif;
+  font-weight: 600;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.text-muted { color: var(--text-muted); }
+
+.glass { background: var(--glass-bg); border: 1px solid var(--glass-border); }
+.glass-blur { backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.hairline { height: 1px; background: rgba(255,255,255,0.06); }
+
+.btn-watch, .btn-list {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 11px 22px;
+  border-radius: 12px;
+  font-family: 'Instrument Sans', 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s var(--ease-out), background 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+}
+.btn-watch { background: #e50914; border: none; }
+.btn-watch:hover { transform: translateY(-1px); box-shadow: 0 4px 24px rgba(229,9,20,0.4); }
+.btn-list { background: var(--glass-bg); border: 1px solid var(--border); font-weight: 500; }
+.btn-list:hover { background: rgba(255,255,255,0.09); border-color: var(--border-hover); transform: translateY(-1px); }
+.btn-watch:active, .btn-list:active { transform: scale(0.97); transition-duration: 0.1s; }
+.btn-watch:disabled, .btn-list:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+.card-media {
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  overflow: hidden;
+  transition: transform 0.3s var(--ease-out), border-color 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+}
+.card-media:hover { transform: translateY(-4px); border-color: var(--border-hover); box-shadow: 0 12px 32px rgba(0,0,0,0.5); }
+
+/* Fade images in without depending on a JS "loaded" class, so a cached image can never stay invisible. */
+.img-reveal { animation: img-reveal 0.4s var(--ease-out) both; }
+@keyframes img-reveal { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .img-reveal, .btn-watch, .btn-list, .card-media { animation: none; transition: none; }
+  .btn-watch:hover, .btn-list:hover, .card-media:hover { transform: none; }
 }
