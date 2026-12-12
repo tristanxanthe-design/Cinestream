@@ -21,7 +21,7 @@ describe('Player', () => {
 
   it('renders a button for every server and marks the active one', () => {
     render(<Player type="movie" id={1} />)
-    for (const name of ['VidLink', 'Vidking', 'VidSrc']) {
+    for (const name of ['VidLink', 'Vidking', 'Vidy', 'VidSrc']) {
       expect(screen.getByRole('button', { name })).toBeInTheDocument()
     }
     expect(screen.getByRole('button', { name: 'VidLink' })).toHaveAttribute('aria-pressed', 'true')
@@ -53,15 +53,24 @@ describe('Player', () => {
 describe('Player servers', () => {
   beforeEach(() => localStorage.clear())
 
-  it('only offers VidLink, Vidking and VidSrc', () => {
+  it('only offers VidLink, Vidking, Vidy and VidSrc', () => {
     render(<Player type="movie" id={1} />)
-    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['VidLink', 'Vidking', 'VidSrc'])
+    expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual(['VidLink', 'Vidking', 'Vidy', 'VidSrc'])
   })
 
   it('builds vidsrc.mov TV URLs', async () => {
     localStorage.setItem('cinestream_server', '"VidSrc"')
     render(<Player type="tv" id={1399} season={2} episode={3} />)
     expect(await screen.findByTitle('Video Player')).toHaveAttribute('src', 'https://vidsrc.mov/embed/tv/1399/2/3')
+  })
+
+  it('builds vidy.st URLs', async () => {
+    localStorage.setItem('cinestream_server', '"Vidy"')
+    render(<Player type="tv" id={259909} season={1} episode={2} />)
+    expect(await screen.findByTitle('Video Player')).toHaveAttribute(
+      'src',
+      'https://vidy.st/tv/259909/1/2?color=e50914&episodeSelector=false&nextEpisode=false&autoplayNextEpisode=false'
+    )
   })
 
   it('sends a removed server (VidSrc ICU) back to VidLink', async () => {

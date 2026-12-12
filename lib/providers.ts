@@ -23,6 +23,14 @@ export const PROVIDERS: Provider[] = [
     params: "?autoPlay=true&nextEpisode=true&episodeSelector=true&color=e50914"
   },
   {
+    name: "Vidy",
+    baseUrl: "https://vidy.st",
+    moviePattern: "/movie/{id}",
+    tvPattern: "/tv/{id}/{season}/{episode}",
+    // CineStream has its own episode list, so hide Vidy's picker and next-episode button.
+    params: "?color=e50914&episodeSelector=false&nextEpisode=false&autoplayNextEpisode=false"
+  },
+  {
     name: "VidSrc",
     baseUrl: "https://vidsrc.mov",
     moviePattern: "/embed/movie/{id}",
